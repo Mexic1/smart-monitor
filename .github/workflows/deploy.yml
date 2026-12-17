@@ -2,7 +2,7 @@
 #
 # One-time setup (see README "Deploy"):
 #   - App Service: Settings -> Configuration -> Web sockets = On, Always On = On
-#   - Startup command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers
+#   - Startup command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=*
 #   - App settings: SECRET_KEY, IOT_MODE=azure, IOTHUB_CONNECTION_STRING, ... (see .env.example)
 #     and DATABASE_URL=sqlite:////home/data/app.db  (/home is persistent storage)
 #   - Repo secrets: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID (OIDC federated credential)

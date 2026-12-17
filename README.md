@@ -1,4 +1,4 @@
-# 🏠 Smart Monitor
+# Smart Monitor
 
 Home monitoring system: an **Arduino UNO** reads all the sensors (water, motion,
 DHT21 temperature/humidity), and an **ESP8266** is the gateway that sends everything through **Azure IoT Hub** to
@@ -31,12 +31,58 @@ flowchart LR
 - **Azure:** IoT Hub, the device and the consumer group are created; `backend/.env` and `iot_configs.h` are filled in.
 - **End-to-end:** telemetry reaches the dashboard, alerts are raised for flood / intrusion.
 - **Email:** alerts are emailed to every registered account (see [Email alerts](#email-alerts)).
-- Backend tests, **simulator mode**, Docker, CI (tests + firmware build), deploy workflow.
-- Diagrams: `docs/architecture.svg`, `docs/breadboard-wiring.svg`.
+- **Cloud:** the backend runs on Azure App Service at <https://smartmonitor-web.azurewebsites.net>,
+  deployed by GitHub Actions on every push to `main` once CI passes.
+- Backend tests, **simulator mode**, Docker, CI (tests + firmware build).
+- Wiring diagram: `docs/breadboard-wiring.svg`.
 
-###  Next steps
+### Next steps
 
-1. **Deploy** — Azure App Service (see [Deploy](#deploy-to-azure-app-service)).
+1. Close sign-ups on the public site (`ALLOW_SIGNUP=false` in the App Service settings) once the accounts exist.
+2. Architecture diagram for the current hardware.
+3. Demonstration.
+
+## Validation
+
+Tested on the real board, end to end (sensor → UNO → ESP8266 → IoT Hub → web app → browser / email).
+
+**Normal operation**
+
+| Test | Expected | Result |
+|---|---|---|
+| Sensors idle, HW-038 dry | heartbeat every 5 s with `water` ≈ 0, `motion` 0, temperature and humidity | Passed |
+| Drop of water across the HW-038 | after 3 readings above 200: `{"t":"water","s":1}`, flood alert on the dashboard, email | Passed |
+| Hand in front of the E18-D80NK | `{"t":"motion","s":1}`, intrusion alert on the dashboard, email | To verify |
+| ESP8266 boot | Wi-Fi, time sync, MQTT connected, telemetry every 10 s | Passed |
+| Dashboard LED buttons | the LED on D10 follows; the UI shows the state confirmed by the device | To verify |
+| Message from the dashboard | `sent → delivered` once the ESP sends its `ack` | To verify |
+
+**Edge cases**
+
+| Case | What happens | Result |
+|---|---|---|
+| Loose GND wire on the breadboard | every sensor reads wrong at once (water ≈ 950, motion stuck, no DHT data); fixed by reseating GND | Found and fixed |
+| DHT21 read fails | `temp`/`hum` are left out of the heartbeat, the dashboard shows "no data" instead of a stale value | Passed |
+| UNO silent (e.g. ESP in log mode) | the ESP stops sending sensor values instead of repeating old ones | Passed |
+| Sensor stays triggered | no alert storm: water needs 3 readings + hysteresis (200 / 150), motion max one event per 10 s, email max one per alert type per 5 min | Passed |
+| Board offline | alerts are queued on the ESP (up to 8) and sent on reconnect; C2D messages wait in IoT Hub | To verify |
+| Running without hardware | simulator mode produces data and has buttons for flood / intrusion | Passed (automated tests) |
+
+## Limitations
+
+- **Free hosting tier (F1):** no *Always On*. After ~20 minutes without visitors the app sleeps and stops reading
+  IoT Hub, so alerts (and their emails) are missed until the site is opened again. The B1 tier fixes this.
+- **Alert queue in RAM:** the ESP's offline queue (8 alerts) is lost if the ESP reboots while offline.
+- **Messages are not shown on the device:** they are stored in the ESP's EEPROM (last one only) and logged, but
+  there is no display.
+- **Motion = obstacle in front:** the E18-D80NK is an infrared proximity switch (3–80 cm, set by the screw on its
+  back), not a room-wide PIR. It only sees what is directly in front of the lens.
+- **No live motion state on the dashboard:** only intrusion alerts are shown.
+- **One device:** the app monitors a single device (`DEVICE_ID`); every registered account gets its alerts.
+- **One backend at a time:** a local backend and the cloud one both read IoT Hub, so running both sends every
+  alert email twice.
+- **SQLite:** fine for one instance; the app must run as a single worker (see [Deploy](#deploy-to-azure-app-service)).
+- A prototype for a demo, not a certified safety or alarm system.
 
 ## Features
 
@@ -228,7 +274,7 @@ Interactive documentation: `/docs`.
 ## Deploy to Azure App Service
 
 1. Create a Linux App Service, Python 3.13. In *Configuration*: **Web sockets = On**, **Always On = On** (Basic tier or higher).
-2. *Startup command*: `python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers`
+2. *Startup command*: `python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=*`
 3. *App settings*: the variables from `.env.example` (including the `SMTP_*` ones), with
    `DATABASE_URL=sqlite:////home/data/app.db` and `SECURE_COOKIES=true`.
 4. In GitHub: the secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` (OIDC) and
