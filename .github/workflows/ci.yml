@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Install
+        run: uv venv -p 3.13 && uv pip install -e '.[dev]'
+      - name: Lint
+        run: uv run --no-sync ruff check . && uv run --no-sync ruff format --check .
+      - name: Test
+        run: uv run --no-sync pytest -q
+
+  firmware:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - fqbn: arduino:avr:uno
+            sketch: firmware/atmega_sensors
+            platforms: |
+              - name: arduino:avr
+          - fqbn: esp8266:esp8266:generic
+            sketch: firmware/esp8266_gateway
+            platforms: |
+              - name: esp8266:esp8266
+                source-url: https://arduino.esp8266.com/stable/package_esp8266com_index.json
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use example config for the build
+        if: matrix.fqbn == 'esp8266:esp8266:generic'
+        run: cp firmware/esp8266_gateway/iot_configs.example.h firmware/esp8266_gateway/iot_configs.h
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: ${{ matrix.fqbn }}
+          platforms: ${{ matrix.platforms }}
+          sketch-paths: ${{ matrix.sketch }}
+          libraries: |
+            - name: Azure SDK for C
+            - name: PubSubClient
+            - name: ArduinoJson
+            - name: DHT sensor library
+            - name: Adafruit Unified Sensor

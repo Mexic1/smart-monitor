@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="hero">
+  <div>
+    <h1 class="title">Smart Monitor</h1>
+    <p class="subtitle">Temperature · Humidity · Water · Motion</p>
+  </div>
+  <form action="/logout" method="post" class="user">
+    <span class="pill user-email">👤 {{ user.email }}</span>
+    <button class="btn yellow" type="submit">↪ Log out</button>
+  </form>
+</header>
+
+<nav class="strip" aria-label="Device status">
+  <span class="pill dark">{{ device_id }}</span>
+  <span class="pill"><span id="status-dot" class="dot"></span><span id="status-text">connecting…</span></span>
+  <span class="grow"></span>
+  <span class="pill">📶 <span id="t-rssi">–</span> dBm</span>
+  <span class="pill">🕒 Last update: <strong id="last-update">–</strong></span>
+  <span id="fw" class="pill" hidden></span>
+</nav>
+
+<main class="grid">
+  <article class="card tile temp">
+    <div class="tile-body">
+      <h2>🌡️ Temperature</h2>
+      <div class="value"><span id="t-temp">–</span><small>°C</small></div>
+      <p class="stats" id="temp-stats">min – · max –</p>
+      <div class="pills"><span class="pill" id="range-label">last 6h</span><span class="pill" id="samples">0 readings</span></div>
+    </div>
+    <svg class="thermo" viewBox="0 0 64 170" aria-hidden="true">
+      <rect x="20" y="6" width="24" height="120" rx="12" fill="#fffaf3" stroke="currentColor" stroke-width="4"/>
+      <rect id="thermo-fill" x="26" y="120" width="12" height="0" rx="6" class="thermo-fill"/>
+      <rect x="26" y="112" width="12" height="20" class="thermo-fill"/>
+      <circle cx="32" cy="140" r="22" class="thermo-fill" stroke="currentColor" stroke-width="4"/>
+      <circle cx="25" cy="133" r="5" fill="#fff" opacity=".7"/>
+      <path d="M48 30h8M48 54h8M48 78h8M48 102h8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+  </article>
+
+  <article class="card tile hum">
+    <div class="tile-body">
+      <h2>💧 Humidity</h2>
+      <div class="value"><span id="t-hum">–</span><small>%</small></div>
+      <p class="stats" id="hum-stats">min – · max –</p>
+    </div>
+    <svg class="drop" viewBox="0 0 100 124" aria-hidden="true">
+      <defs><clipPath id="drop-clip"><path d="M50 8C50 8 14 54 14 80a36 36 0 0 0 72 0C86 54 50 8 50 8Z"/></clipPath></defs>
+      <path d="M50 8C50 8 14 54 14 80a36 36 0 0 0 72 0C86 54 50 8 50 8Z" fill="#fffaf3"/>
+      <g clip-path="url(#drop-clip)"><rect id="drop-fill" x="0" y="116" width="100" height="124" class="drop-fill"/></g>
+      <path d="M50 8C50 8 14 54 14 80a36 36 0 0 0 72 0C86 54 50 8 50 8Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
+    </svg>
+  </article>
+
+  <article class="card tile water">
+    <div class="tile-body">
+      <h2>🌊 Water sensor</h2>
+      <div class="value"><span id="t-water">–</span><small>/1023</small></div>
+      <div class="meter" aria-hidden="true"><span id="water-bar"></span></div>
+      <p class="stats" id="water-state">Waiting for data…</p>
+    </div>
+  </article>
+
+  <article class="card comfort">
+    <div>
+      <h2>🧸 Room comfort</h2>
+      <p class="comfort-word" id="comfort-word">–</p>
+      <p class="muted" id="comfort-text">Waiting for sensor data.</p>
+    </div>
+    <span class="face" id="comfort-face" aria-hidden="true">🤔</span>
+  </article>
+
+  <section class="card chart-card">
+    <div class="card-head">
+      <h2>📈 History</h2>
+      <div class="seg" id="range">
+        <button data-h="1">1h</button><button data-h="6" aria-pressed="true">6h</button>
+        <button data-h="24">24h</button><button data-h="168">7 days</button>
+      </div>
+    </div>
+    <div class="chart-wrap"><canvas id="chart" aria-label="Temperature and humidity chart"></canvas></div>
+  </section>
+
+  <section class="card led-card">
+    <div class="card-head"><h2>💡 LED</h2><span id="led-state" class="pill">unknown</span></div>
+    <div class="seg big" id="led">
+      <button data-mode="on">On</button>
+      <button data-mode="off">Off</button>
+      <button data-mode="blink">Blink</button>
+    </div>
+    <svg id="bulb" class="bulb" viewBox="0 0 120 150" aria-hidden="true">
+      <g class="rays" stroke="currentColor" stroke-width="5" stroke-linecap="round">
+        <path d="M60 6v12M14 26l9 8M106 26l-9 8M4 66h12M104 66h12"/>
+      </g>
+      <path class="glass" d="M60 26a38 38 0 0 0-22 69c5 4 8 9 8 15v6h28v-6c0-6 3-11 8-15a38 38 0 0 0-22-69Z" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M50 90c2-12 4-24 10-30 6 6 8 18 10 30" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+      <rect x="44" y="116" width="32" height="10" rx="4" fill="#bdb7c9" stroke="currentColor" stroke-width="4"/>
+      <rect x="48" y="126" width="24" height="10" rx="4" fill="#bdb7c9" stroke="currentColor" stroke-width="4"/>
+    </svg>
+    <p class="muted small">The state shown is confirmed by the device.</p>
+  </section>
+
+  <section class="card alerts-card">
+    <div class="card-head"><h2>🚨 Alerts</h2><span id="alert-count" class="pill" hidden></span></div>
+    <ul id="alerts" class="list"></ul>
+    {% if simulator %}
+    <div class="sim">
+      <span class="muted small">Simulator:</span>
+      <button class="btn small" data-sim="flood">💧 Flood</button>
+      <button class="btn small" data-sim="intrusion">🚨 Intrusion</button>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="card msg-card">
+    <div class="card-head"><h2>✉️ Messages to the device</h2></div>
+    <form id="msg-form" class="row">
+      <input id="msg-text" maxlength="200" placeholder="Write a message…" required>
+      <button class="btn yellow" type="submit">Send</button>
+    </form>
+    <ul id="commands" class="list"></ul>
+  </section>
+</main>
+
+<div id="toasts" aria-live="polite"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="{{ url_for('static', path='app.js') }}"></script>
+{% endblock %}

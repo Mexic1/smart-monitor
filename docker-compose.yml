@@ -1,0 +1,14 @@
+services:
+  web:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: sqlite:////app/data/app.db
+    ports:
+      - "8000:8000"
+    volumes:
+      - appdata:/app/data
+    restart: unless-stopped
+
+volumes:
+  appdata:

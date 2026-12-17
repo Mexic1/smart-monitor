@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Smart Monitor{% endblock %}
+{% block body_class %}auth{% endblock %}
+{% block body %}
+<main class="card auth-card">
+  <h1 class="title">🏠 Smart Monitor</h1>
+  <p class="subtitle">Temperature · Humidity · Water · Motion</p>
+
+  {% for category, message in flashes %}
+    <div class="flash flash-{{ category }}" role="alert">{{ message }}</div>
+  {% endfor %}
+
+  {% if allow_signup %}
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="signin" aria-selected="{{ 'true' if tab == 'signin' else 'false' }}">Sign in</button>
+    <button type="button" role="tab" data-tab="signup" aria-selected="{{ 'true' if tab == 'signup' else 'false' }}">New account</button>
+  </div>
+  {% endif %}
+
+  <form id="signin" class="stack" action="/signin" method="post" {% if tab != 'signin' %}hidden{% endif %}>
+    <label>Email <input type="email" name="email" autocomplete="username" required></label>
+    <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn yellow" type="submit">Sign in</button>
+  </form>
+
+  {% if allow_signup %}
+  <form id="signup" class="stack" action="/signup" method="post" {% if tab != 'signup' %}hidden{% endif %}>
+    <label>Email <input type="email" name="email" autocomplete="username" required></label>
+    <label>Password <input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
+    <label>Repeat password <input type="password" name="password_repeat" autocomplete="new-password" minlength="8" maxlength="72" required></label>
+    <button class="btn yellow" type="submit">Create account</button>
+  </form>
+  {% endif %}
+</main>
+<script>
+  document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b === btn));
+    document.querySelectorAll('form.stack').forEach(f => f.hidden = f.id !== btn.dataset.tab);
+  }));
+</script>
+{% endblock %}

@@ -1,0 +1,28 @@
+# secrets
+.env
+firmware/esp8266_gateway/iot_configs.h
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# local data
+backend/data/
+*.db
+*.db-shm
+*.db-wal
+
+# editors / build
+.vscode/
+.idea/
+build/
+
+# local only, not part of the published project
+.claude/
+azure-icons/
+Track 3 Guiding Document 2026.pdf

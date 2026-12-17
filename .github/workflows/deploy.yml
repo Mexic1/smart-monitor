@@ -1,0 +1,41 @@
+# Deploys backend/ to an Azure App Service (Linux, Python 3.13).
+#
+# One-time setup (see README "Deploy"):
+#   - App Service: Settings -> Configuration -> Web sockets = On, Always On = On
+#   - Startup command: python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers
+#   - App settings: SECRET_KEY, IOT_MODE=azure, IOTHUB_CONNECTION_STRING, ... (see .env.example)
+#     and DATABASE_URL=sqlite:////home/data/app.db  (/home is persistent storage)
+#   - Repo secrets: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID (OIDC federated credential)
+#   - Repo variable: AZURE_WEBAPP_NAME
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Pin requirements for App Service (Oryx)
+        working-directory: backend
+        run: uv pip compile pyproject.toml -o requirements.txt
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          package: backend
